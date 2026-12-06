@@ -14,8 +14,14 @@
 ├── .github/workflows/ci.yml       # CI: запуск тестов при push и pull request
 ├── tests/
 │   ├── conftest.py                # фикстуры Chrome, BASE_URL, скриншоты падений
+│   ├── helpers.py                 # общие данные и fill_valid_form()
 │   ├── pages/shop_page.py         # Page Object формы оплаты
-│   └── test_defects.py            # тесты на найденные дефекты
+│   ├── test_smoke.py              # дымовая проверка доступности
+│   ├── test_bug_01_card_number.py # BUG-01
+│   ├── test_bug_02_month_00.py    # BUG-02
+│   ├── test_bug_03_holder_cyrillic.py # BUG-03
+│   ├── test_bug_04_holder_sql.py  # BUG-04
+│   └── test_bug_05_declined.py    # BUG-05
 ├── pytest.ini
 ├── requirements.txt
 ├── docker-compose.yml             # приложение, MySQL и эмулятор платёжного шлюза
@@ -70,7 +76,8 @@ docker compose down -v
 3. Запустить отдельный тест или группу:
 
    ```bash
-   pytest -v tests/test_defects.py::test_bug_02_month_00_is_rejected
+   pytest -v tests/test_bug_02_month_00.py
+   pytest -v tests/test_bug_02_month_00.py::test_month_00_is_rejected
    pytest -v -k bug_05
    ```
 
@@ -100,15 +107,15 @@ HEADLESS=0 pytest -v
 
 ## Покрытие дефектов
 
-| Дефект | Тест | Ожидаемое поведение | Текущий результат |
+| Дефект | Файл и тест | Ожидаемое поведение | Текущий результат |
 |---|---|---|---|
-| BUG-01 | `test_bug_01_invalid_card_number_is_rejected` | Номер `1111 1111 1111 1111` отклоняется валидацией | **FAIL** |
-| BUG-01 | `test_bug_01_invalid_card_number_does_not_show_success` | После ошибки банка нет уведомления об успехе | **FAIL** |
-| BUG-02 | `test_bug_02_month_00_is_rejected` | Месяц `00` отклоняется | **FAIL** |
-| BUG-03 | `test_bug_03_cyrillic_holder_is_rejected` | Кириллица в поле «Владелец» отклоняется | **FAIL** |
-| BUG-04 | `test_bug_04_sql_injection_holder_is_rejected` | SQL-метасимволы в поле «Владелец» отклоняются | **FAIL** |
-| BUG-05 | `test_bug_05_declined_card_shows_error[buy]` | Карта `4442` на вкладке «Купить» даёт ошибку банка | **FAIL** |
-| BUG-05 | `test_bug_05_declined_card_shows_error[credit]` | Карта `4442` на вкладке «Купить в кредит» даёт ошибку банка | **FAIL** |
+| BUG-01 | `test_bug_01_card_number.py::test_invalid_card_number_is_rejected` | Номер `1111 1111 1111 1111` отклоняется валидацией | **FAIL** |
+| BUG-01 | `test_bug_01_card_number.py::test_invalid_card_number_does_not_show_success` | После ошибки банка нет уведомления об успехе | **FAIL** |
+| BUG-02 | `test_bug_02_month_00.py::test_month_00_is_rejected` | Месяц `00` отклоняется | **FAIL** |
+| BUG-03 | `test_bug_03_holder_cyrillic.py::test_cyrillic_holder_is_rejected` | Кириллица в поле «Владелец» отклоняется | **FAIL** |
+| BUG-04 | `test_bug_04_holder_sql.py::test_sql_injection_holder_is_rejected` | SQL-метасимволы в поле «Владелец» отклоняются | **FAIL** |
+| BUG-05 | `test_bug_05_declined.py::test_declined_card_shows_error[buy]` | Карта `4442` на вкладке «Купить» даёт ошибку банка | **FAIL** |
+| BUG-05 | `test_bug_05_declined.py::test_declined_card_shows_error[credit]` | Карта `4442` на вкладке «Купить в кредит» даёт ошибку банка | **FAIL** |
 
 Дымовой тест `test_main_page_is_available` проверяет, что приложение запущено
 и форма оплаты открывается. Он должен проходить.
