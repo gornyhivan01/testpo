@@ -1,0 +1,59 @@
+name: aqa-shop
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: aqa-shop-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: app
+      MYSQL_USER: app
+      MYSQL_PASSWORD: pass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uapp -ppass --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  gate-simulator:
+    image: node:16-alpine
+    container_name: aqa-shop-gate-simulator
+    restart: unless-stopped
+    working_dir: /app
+    command: sh -c "npm ci --no-audit --no-fund && node app.js"
+    volumes:
+      - ./gate-simulator:/app
+      - gate-node-modules:/app/node_modules
+    ports:
+      - "9999:9999"
+
+  aqa-shop:
+    image: eclipse-temurin:8-jre
+    container_name: aqa-shop
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      gate-simulator:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/app
+      SPRING_DATASOURCE_USERNAME: app
+      SPRING_DATASOURCE_PASSWORD: pass
+      SPRING_PAYMENT_GATE_URL: http://gate-simulator:9999/payment
+      SPRING_CREDIT_GATE_URL: http://gate-simulator:9999/credit
+    volumes:
+      - ./aqa-shop.jar:/app/aqa-shop.jar:ro
+    command: ["java", "-jar", "/app/aqa-shop.jar"]
+    ports:
+      - "8080:8080"
+
+volumes:
+  mysql-data:
+  gate-node-modules:
